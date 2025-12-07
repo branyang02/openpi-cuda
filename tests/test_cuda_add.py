@@ -1,5 +1,5 @@
 """
-uv run python tests/test_add_cu.py
+uv run python tests/test_cuda_add.py
 """
 
 import torch  # noqa: I001
