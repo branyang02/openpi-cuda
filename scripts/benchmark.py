@@ -8,6 +8,7 @@ import time
 import numpy as np
 import rich.console
 import rich.table
+import torch
 import tqdm
 import tyro
 
@@ -155,6 +156,9 @@ def benchmark_model(
 
     print(f"\n{model_name} Results:")
     timing_recorder.print_all_stats()
+
+    del policy  # Free up GPU memory
+    torch.cuda.empty_cache()
 
     return actions
 

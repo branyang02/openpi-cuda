@@ -22,12 +22,12 @@ SiglipVisionConfig {
 
 from dataclasses import dataclass
 
+import openpi_cuda_lib as cuda_ops
 import torch
 import torch.nn as nn
 
 from openpi.models_cuda.models.attn import sdpa_attention_forward
 from openpi.models_cuda.models.config import SiglipVisionConfig
-import openpi_cuda_lib as cuda_ops
 
 
 def torch_int(x):

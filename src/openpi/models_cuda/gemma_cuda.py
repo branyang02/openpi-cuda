@@ -6,10 +6,6 @@ from torch import nn
 from transformers import GemmaForCausalLM
 from transformers import PaliGemmaForConditionalGeneration
 from transformers.models.auto import CONFIG_MAPPING
-from transformers.models.gemma import modeling_gemma
-
-from openpi.models_cuda.models.config import SiglipVisionConfig
-from openpi.models_cuda.models.siglip import SiglipVisionModel
 
 
 class PaliGemmaWithExpertModel(nn.Module):
@@ -58,7 +54,6 @@ class PaliGemmaWithExpertModel(nn.Module):
         )
 
         self.paligemma = PaliGemmaForConditionalGeneration(config=vlm_config_hf)
-        self.paligemma.model.vision_tower = SiglipVisionModel(SiglipVisionConfig())
         self.gemma_expert = GemmaForCausalLM(config=action_expert_config_hf)
         self.gemma_expert.model.embed_tokens = None
 
@@ -128,6 +123,8 @@ class PaliGemmaWithExpertModel(nn.Module):
             prefix_output = None
             prefix_past_key_values = None
         else:
-            raise ValueError("Only one of inputs_embeds[0] or inputs_embeds[1] should be provided.")
+            raise ValueError(
+                "Only one of inputs_embeds[0] or inputs_embeds[1] should be provided since we are only using this for inference."
+            )
 
         return [prefix_output, suffix_output], prefix_past_key_values
