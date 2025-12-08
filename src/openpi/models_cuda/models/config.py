@@ -53,6 +53,7 @@ class SiglipVisionConfig:
     output_attentions: bool = False
     output_hidden_states: bool = False
     use_fused_bias_gelu: bool = True
+    use_fused_add_layernorm: bool = True
 
 
 @dataclass

@@ -6,4 +6,11 @@ PYBIND11_MODULE(TORCH_EXTENSION_NAME, m) {
           "Fused Bias + GELU activation (CUDA)",
           py::arg("input"),
           py::arg("bias"));
+    m.def("fused_add_layernorm", &fused_add_layernorm_cuda,
+          "Fused Residual Add + LayerNorm (CUDA)",
+          py::arg("x"),
+          py::arg("residual"),
+          py::arg("gamma"),
+          py::arg("beta"),
+          py::arg("eps") = 1e-6);
 }

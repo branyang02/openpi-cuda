@@ -27,13 +27,7 @@ import torch.nn as nn
 
 from openpi.models_cuda.models.attn import sdpa_attention_forward
 from openpi.models_cuda.models.config import SiglipVisionConfig
-
-# Try to import CUDA ops
-try:
-    import openpi_cuda_lib as cuda_ops
-    CUDA_OPS_AVAILABLE = True
-except ImportError:
-    CUDA_OPS_AVAILABLE = False
+import openpi_cuda_lib as cuda_ops
 
 
 def torch_int(x):
@@ -60,14 +54,14 @@ class SiglipMLP(nn.Module):
     def __init__(self, config):
         super().__init__()
         self.config = config
-        self.use_fused_bias_gelu = config.use_fused_bias_gelu and CUDA_OPS_AVAILABLE
+        # self.use_fused_bias_gelu = config.use_fused_bias_gelu and CUDA_OPS_AVAILABLE
         self.activation_fn = PytorchGELUTanh()
         self.fc1 = nn.Linear(config.hidden_size, config.intermediate_size)
         self.fc2 = nn.Linear(config.intermediate_size, config.hidden_size)
 
     def forward(self, hidden_states: torch.Tensor) -> torch.Tensor:
         # Apply fc1 (without bias if using fused kernel)
-        if self.use_fused_bias_gelu and hidden_states.is_cuda:
+        if self.config.use_fused_bias_gelu:
             # Compute linear without bias, then fuse bias+GELU
             hidden_states = nn.functional.linear(hidden_states, self.fc1.weight)
             hidden_states = cuda_ops.fused_bias_gelu(hidden_states, self.fc1.bias)
@@ -144,6 +138,7 @@ class SiglipAttention(nn.Module):
 class SiglipEncoderLayer(nn.Module):
     def __init__(self, config: SiglipVisionConfig):
         super().__init__()
+        self.config = config
         self.embed_dim = config.hidden_size
         self.layer_norm1 = nn.LayerNorm(self.embed_dim, eps=config.layer_norm_eps)
         self.self_attn = SiglipAttention(config)
@@ -164,10 +159,19 @@ class SiglipEncoderLayer(nn.Module):
             attention_mask=attention_mask,
             output_attentions=output_attentions,
         )
-        hidden_states = residual + hidden_states
+        if self.config.use_fused_add_layernorm:
+            hidden_states, residual = cuda_ops.fused_add_layernorm(
+                hidden_states,
+                residual,
+                self.layer_norm2.weight,
+                self.layer_norm2.bias,
+                self.layer_norm2.eps,
+            )
+        else:
+            hidden_states = residual + hidden_states
+            residual = hidden_states
+            hidden_states = self.layer_norm2(hidden_states)
 
-        residual = hidden_states
-        hidden_states = self.layer_norm2(hidden_states)
         hidden_states = self.mlp(hidden_states)
         hidden_states = residual + hidden_states
 
